@@ -828,7 +828,13 @@ JNIEXPORT void JNICALL Java_org_apache_activemq_artemis_nativo_jlibaio_LibaioCon
 
             if (useFdatasync && lastFile != iocbp->aio_fildes) {
                 lastFile = iocbp->aio_fildes;
-                fdatasync(lastFile);
+                if (fdatasync(lastFile) < 0) {
+                    int sync_errno = errno;
+                    jstring jstrError = (*env)->NewStringUTF(env, strerror(sync_errno));
+                    if (iocbp->data != NULL) {
+                        (*env)->CallVoidMethod(env, (jobject)(iocbp->data), errorMethod, (jint)(sync_errno), jstrError);
+                    }
+                }
             }
 
 
